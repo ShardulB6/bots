@@ -772,20 +772,22 @@ function OpenCommandPaletteDialog(props: {
         ? desktopLocalBackendId(environment.entry.target)?.startsWith("wsl:") === true
         : false;
     }) ?? null;
-  const firstNewProjectEnvironmentId =
-    addProjectEnvironmentOptions.find(
-      (option) =>
-        option.isConnected &&
-        environments.find((environment) => environment.environmentId === option.environmentId)
-          ?.serverConfig?.newProjectsRoot !== undefined,
-    )?.environmentId ?? null;
-  // "Add assignment" opens straight to naming the new assignment once an environment that can
-  // create one connects; there is no source to pick.
+  // "Add assignment" opens straight to naming the new assignment when the environment it targets
+  // can create one; only servers that cannot still list the folder and clone sources.
+  const entryEnvironmentId = addProjectEnvironmentId ?? defaultAddProjectEnvironmentId;
+  const newProjectEntryEnvironmentId =
+    addProjectEnvironmentOptions.some(
+      (option) => option.environmentId === entryEnvironmentId && option.isConnected,
+    ) &&
+    environments.find((environment) => environment.environmentId === entryEnvironmentId)
+      ?.serverConfig?.newProjectsRoot !== undefined
+      ? entryEnvironmentId
+      : null;
   const newProjectFlow =
     newProjectFlowState ??
     (currentView?.groups[0]?.value === ADD_PROJECT_ENTRY_GROUP &&
-    firstNewProjectEnvironmentId !== null
-      ? { environmentId: firstNewProjectEnvironmentId, sourcesEnvironmentId: null }
+    newProjectEntryEnvironmentId !== null
+      ? { environmentId: newProjectEntryEnvironmentId, sourcesEnvironmentId: null }
       : null);
   const browseEnvironmentId =
     workspaceFolder?.thread.environmentId ??
@@ -1413,8 +1415,8 @@ function OpenCommandPaletteDialog(props: {
   );
 
   const openAddProjectFlow = () => {
-    if (firstNewProjectEnvironmentId !== null) {
-      startNewProject(firstNewProjectEnvironmentId, null);
+    if (newProjectEntryEnvironmentId !== null) {
+      startNewProject(newProjectEntryEnvironmentId, null);
       return;
     }
     switch (addProjectEntry.kind) {

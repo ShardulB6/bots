@@ -197,6 +197,7 @@ vi.mock("../../state/use-composer-drafts", () => ({
 
 import {
   AddProjectNewScreen,
+  AddProjectScreen,
   AddProjectDestinationScreen,
   AddProjectLocalFolderScreen,
   AddProjectRepositoryScreen,
@@ -786,8 +787,8 @@ describe("local project navigation", () => {
       await act(() => {
         expect(enterName(screen)).toBe(true);
       });
-      const submit = findAction(screen, "Create project");
-      if (!submit) throw new Error("Create project action missing");
+      const submit = findAction(screen, "Create assignment");
+      if (!submit) throw new Error("Create assignment action missing");
       await act(async () => {
         submit();
         created.resolve(
@@ -946,3 +947,35 @@ describe("local folder path", () => {
     expect(screen.path).toBe("~/code/app");
   });
 });
+
+it.each([
+  { newProjectsRoot: "/projects", environmentId: undefined, opens: "name" },
+  { newProjectsRoot: "/projects", environmentId: "another-environment", opens: "sources" },
+  { newProjectsRoot: null, environmentId: undefined, opens: "sources" },
+])(
+  "opens add assignment on the $opens step (root $newProjectsRoot, requested $environmentId)",
+  async ({ newProjectsRoot, environmentId, opens }) => {
+    state.newProjectsRoot = newProjectsRoot;
+    state.environments = [
+      { environmentId: "environment", environmentLabel: "Environment" },
+      { environmentId: "another-environment", environmentLabel: "Another environment" },
+    ];
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const root = createRoot(document.createElement("div"));
+    let screen: ReactNode;
+    function EntryObserver() {
+      screen = AddProjectScreen(environmentId === undefined ? {} : { environmentId });
+      return null;
+    }
+    try {
+      await act(() => root.render(createElement(EntryObserver)));
+      expect(isValidElement(screen) && screen.type).toBe(
+        opens === "name" ? AddProjectNewScreen : AddProjectSourceScreen,
+      );
+    } finally {
+      await act(() => root.unmount());
+      state.newProjectsRoot = null;
+      state.environments = [{ environmentId: "environment", environmentLabel: "Environment" }];
+    }
+  },
+);

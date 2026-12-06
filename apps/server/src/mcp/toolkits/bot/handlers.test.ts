@@ -37,6 +37,7 @@ const botFolders: ReadonlyArray<BotFolder> = [
 const bots: ReadonlyArray<Bot> = [
   { id: "atlas", name: "Atlas", role: "team lead" },
   { id: "forge", name: "Forge", role: "builder", folderId: "build" },
+  { id: "scout", name: "Scout", role: "research", projectId: siteProjectId },
   { id: "launch", name: "launch", role: "Friday launch", members: ["atlas"] },
 ];
 
@@ -195,6 +196,20 @@ it.effect("starts a bot's chat in its folder's project when it has none", () =>
         initialMessage: { text: "Build the page.", senderThreadId: threadId },
       },
     ]);
+  }).pipe(Effect.provide(memoryLayer)),
+);
+
+it.effect("starts a project bot's chat in its own project", () =>
+  Effect.gen(function* () {
+    const recorded: Recorded = { sent: [], launched: [] };
+    yield* callTool(
+      "launch",
+      "t3_bot_message",
+      { bot: "Scout", message: "Look around." },
+      [],
+      recorded,
+    );
+    expect(recorded.launched).toMatchObject([{ botId: "scout", projectId: siteProjectId }]);
   }).pipe(Effect.provide(memoryLayer)),
 );
 
