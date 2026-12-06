@@ -7791,6 +7791,8 @@
   "48340d313b1ee61e": "Explorar carpetas",
   "302a342c960809a4": "Esta conexión no puede explorar las carpetas del host.",
   "12d14d309624aefd": "Esta carpeta aún no existe. Al clonar se crea.",
+  "628681d83d6afb64": "Nuevo encargo",
+  "68b7941f6cd57875": "Nombre del encargo",
   "14bbcad4e392e8f7": ["Crea ", ["path"], " en ", ["environment"]],
   "7c3adb711cde1998": ["Crea ", ["path"]],
   "3a406f232980d076": ["Va en ", ["path"], " en ", ["environment"]],

@@ -7781,6 +7781,8 @@
   "48340d313b1ee61e": "Navegar pelas pastas",
   "302a342c960809a4": "Esta conexão não pode navegar pelas pastas do host.",
   "12d14d309624aefd": "Esta pasta ainda não existe. A clonagem a cria.",
+  "628681d83d6afb64": "Nova tarefa",
+  "68b7941f6cd57875": "Nome da tarefa",
   "14bbcad4e392e8f7": ["Cria ", ["path"], " em ", ["environment"]],
   "7c3adb711cde1998": ["Cria ", ["path"]],
   "3a406f232980d076": ["Vai para ", ["path"], " em ", ["environment"]],

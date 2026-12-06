@@ -34,6 +34,7 @@ const scopes = vi.hoisted(() => ({
   isBrowsePending: false,
   lookupRepository: vi.fn(),
   hasRemote: false,
+  createsNamedProjects: false,
   browse: vi.fn().mockResolvedValue({ _tag: "Success", value: { entries: [] } }),
   moveWorkspace: vi.fn().mockResolvedValue({ _tag: "Success" }),
   createNewProject: vi.fn<() => Promise<typeof createdProject>>(),
@@ -51,6 +52,7 @@ const setup = (deniedScope?: string, sourceControl?: unknown, isBrowsePending = 
   scopes.denied = deniedScope;
   scopes.sourceControl = sourceControl;
   scopes.hasRemote = false;
+  scopes.createsNamedProjects = false;
   scopes.browse.mockClear();
   scopes.moveWorkspace.mockClear();
   scopes.createNewProject.mockReset().mockResolvedValue(createdProject);
@@ -62,6 +64,12 @@ const setup = (deniedScope?: string, sourceControl?: unknown, isBrowsePending = 
   scopes.isBrowsePending = isBrowsePending;
   scopes.waitForProject.mockReset().mockResolvedValue(undefined);
 };
+// A server with a new-projects root opens straight on the name step; others list the sources.
+async function openAddProject(source: string, draftId?: DraftId) {
+  scopes.createsNamedProjects = source === "New project";
+  await act(() => openCommandPalette({ open: "add-project", ...(draftId && { draftId }) }));
+  if (source !== "New project") await page.getByText(source, { exact: true }).click();
+}
 const githubAvailable = {
   versionControlSystems: [],
   sourceControlProviders: [
@@ -140,7 +148,7 @@ vi.mock("../state/environments", async (original) => ({
         serverConfig: {
           environment: { platform: { os: "linux" }, capabilities: { projectCloneTracking: true } },
           settings: { addProjectBaseDirectory: "/workspace/" },
-          newProjectsRoot: "/workspace/",
+          ...(scopes.createsNamedProjects && { newProjectsRoot: "/workspace/" }),
         },
       },
       ...(scopes.hasRemote
@@ -246,8 +254,7 @@ describe.each(["repository", "folder", "destination"] as const)("add-project %s"
   ])("keeps Enter in the input during composition: %j", async (composition) => {
     setup();
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-    await act(() => openCommandPalette({ open: "add-project" }));
-    await page.getByText(step === "folder" ? "Local folder" : "Git URL", { exact: true }).click();
+    await openAddProject(step === "folder" ? "Local folder" : "Git URL");
     const input = () => page.getByRole("combobox");
     if (step === "destination") {
       await input().fill("https://example.com/team/project.git");
@@ -282,8 +289,7 @@ it.each([
   async ({ isBrowsePending, leavesInput }) => {
     setup(undefined, undefined, isBrowsePending);
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-    await act(() => openCommandPalette({ open: "add-project" }));
-    await page.getByText("Local folder", { exact: true }).click();
+    await openAddProject("Local folder");
     const input = page.getByRole("combobox");
     await input.fill("/workspace/zzz");
     await userEvent.keyboard("{Tab}");
@@ -324,8 +330,7 @@ it.each([
   async ({ source, keys, deniedScope, description }) => {
     setup(deniedScope);
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-    await act(() => openCommandPalette({ open: "add-project" }));
-    await page.getByText(source, { exact: true }).click();
+    await openAddProject(source);
     if (keys) await userEvent.keyboard(keys);
     await expect.element(page.getByRole("combobox")).toHaveAccessibleDescription(description);
   },
@@ -334,8 +339,7 @@ it.each([
 it("keeps the caret in place when an edit briefly makes the folder path not a path", async () => {
   setup();
   await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-  await act(() => openCommandPalette({ open: "add-project" }));
-  await page.getByText("Local folder", { exact: true }).click();
+  await openAddProject("Local folder");
   const input = () => page.getByRole("combobox");
   await input().fill("/workspace/project");
   await userEvent.keyboard("{Home}{ArrowRight}{Backspace}");
@@ -352,8 +356,7 @@ it.each([
 ])("moves focus from the $flow input to its enabled submit button on Tab", async (step) => {
   setup();
   await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-  await act(() => openCommandPalette({ open: "add-project" }));
-  await page.getByText(step.flow, { exact: true }).click();
+  await openAddProject(step.flow);
   const input = page.getByRole("combobox");
   await input.fill(step.value);
   const submit = page.getByRole("button", { name: step.submit });
@@ -365,8 +368,7 @@ it.each([
 it("tells screen readers whether a new project will be published", async () => {
   setup(undefined, githubAvailable);
   await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-  await act(() => openCommandPalette({ open: "add-project" }));
-  await page.getByText("New project", { exact: true }).click();
+  await openAddProject("New project");
   await page.getByRole("combobox").fill("demo-project");
   const option = page.getByRole("option", { name: /Create private repository/ });
   await expect.element(option).toHaveAttribute("aria-checked", "false");
@@ -375,8 +377,7 @@ it("tells screen readers whether a new project will be published", async () => {
 });
 
 async function submitProjectAdd(source: string, input: string, draftId?: DraftId) {
-  await act(() => openCommandPalette({ open: "add-project", ...(draftId && { draftId }) }));
-  await page.getByText(source, { exact: true }).click();
+  await openAddProject(source, draftId);
   await page.getByRole("combobox").fill(input);
   await userEvent.keyboard("{Enter}");
 }
@@ -663,8 +664,7 @@ it("keeps a reopened palette open after a late folder pick", async () => {
     pickFolder,
   });
   await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-  await act(() => openCommandPalette({ open: "add-project" }));
-  await page.getByText("Local folder", { exact: true }).click();
+  await openAddProject("Local folder");
   const search = page.getByRole("combobox");
   page
     .getByRole("button", { name: /^Open in / })

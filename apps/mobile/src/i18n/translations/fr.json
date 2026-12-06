@@ -7832,6 +7832,8 @@
   "48340d313b1ee61e": "Parcourir les dossiers",
   "302a342c960809a4": "Cette connexion ne peut pas parcourir les dossiers de l’hôte.",
   "12d14d309624aefd": "Ce dossier n’existe pas encore. Le clonage le crée.",
+  "628681d83d6afb64": "Nouvelle mission",
+  "68b7941f6cd57875": "Nom de la mission",
   "14bbcad4e392e8f7": ["Crée ", ["path"], " sur ", ["environment"]],
   "7c3adb711cde1998": ["Crée ", ["path"]],
   "3a406f232980d076": ["Va dans ", ["path"], " sur ", ["environment"]],

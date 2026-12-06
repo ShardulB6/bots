@@ -8704,6 +8704,8 @@
   "48340d313b1ee61e": "Przeglądaj foldery",
   "302a342c960809a4": "To połączenie nie może przeglądać folderów hosta.",
   "12d14d309624aefd": "Ten folder jeszcze nie istnieje. Klonowanie go utworzy.",
+  "628681d83d6afb64": "Nowe zlecenie",
+  "68b7941f6cd57875": "Nazwa zlecenia",
   "14bbcad4e392e8f7": ["Tworzy ", ["path"], " na ", ["environment"]],
   "7c3adb711cde1998": ["Tworzy ", ["path"]],
   "3a406f232980d076": ["Trafia do ", ["path"], " na ", ["environment"]],

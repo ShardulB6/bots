@@ -105,6 +105,30 @@ describe("buildBotTree", () => {
   });
 });
 
+describe("project bots", () => {
+  it("lists a bot made directly in a project only in that project, never unfiled", () => {
+    const site = ProjectId.make("site");
+    const { bots, folders } = collectEnvironmentBots(environmentId, {
+      botFolders: [{ id: "build", projectId: site, name: "Build" }],
+      bots: [
+        { id: "sitey", name: "Sitey", role: "web", projectId: site },
+        { id: "forge", name: "Forge", role: "", folderId: "build" },
+        { id: "ada", name: "Ada", role: "" },
+      ],
+    });
+    const tree = buildBotTree(folders, bots);
+
+    expect(bots[0]?.projectId).toBe(site);
+    expect(tree.projectBots.get(`${environmentId}:${site}`)?.map((bot) => bot.bot.id)).toEqual([
+      "sitey",
+    ]);
+    expect(tree.unfiled.map((bot) => bot.bot.id)).toEqual(["ada"]);
+    expect(
+      groupMemberCandidates(bots, { environmentId, projectId: site }).map((bot) => bot.bot.id),
+    ).toEqual(["sitey", "forge"]);
+  });
+});
+
 describe("groupMemberCandidates", () => {
   it("offers single bots from the group's own project", () => {
     const site = ProjectId.make("site");

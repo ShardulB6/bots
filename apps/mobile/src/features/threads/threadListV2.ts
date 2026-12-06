@@ -418,6 +418,8 @@ function resolveThreadListV2ItemTimeLabel(
 export interface ThreadListV2Assignment {
   readonly key: string;
   readonly title: string;
+  /** Bots made directly in the project, listed before its folders. */
+  readonly bots: readonly EnvironmentBot[];
   readonly folders: readonly BotFolderGroup[];
 }
 
@@ -459,13 +461,12 @@ export function listThreadListV2Bots(input: {
   const projectKeys = input.projectRefs
     ? new Set(input.projectRefs.map((ref) => scopedProjectKey(ref.environmentId, ref.projectId)))
     : null;
-  const assignments = [...tree.foldersByProject].flatMap(
-    ([key, folders]): ThreadListV2Assignment[] => {
-      const title = input.projectTitles.get(key);
-      if (title === undefined || (projectKeys !== null && !projectKeys.has(key))) return [];
-      return [{ key, title, folders }];
-    },
-  );
+  const assignments = [...input.projectTitles].flatMap(([key, title]): ThreadListV2Assignment[] => {
+    if (projectKeys !== null && !projectKeys.has(key)) return [];
+    const bots = tree.projectBots.get(key) ?? [];
+    const folders = tree.foldersByProject.get(key) ?? [];
+    return bots.length === 0 && folders.length === 0 ? [] : [{ key, title, bots, folders }];
+  });
   const unfiled = projectKeys === null ? tree.unfiled : [];
   if (unfiled.length === 0 && assignments.length === 0) return NO_BOTS;
   return { all, unfiled, assignments };
@@ -501,6 +502,7 @@ function buildThreadListV2BotItems(input: {
     ...input.bots.unfiled.map(toRow),
     ...input.bots.assignments.flatMap((assignment): ThreadListV2ListItem[] => [
       heading(`v2-bot-assignment:${assignment.key}`, assignment.title, true),
+      ...assignment.bots.map(toRow),
       ...assignment.folders.flatMap((group): ThreadListV2ListItem[] => [
         heading(`v2-bot-folder:${group.folder.key}`, group.folder.folder.name, false),
         ...group.bots.map(toRow),

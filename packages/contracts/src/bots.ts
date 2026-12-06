@@ -24,6 +24,8 @@ export const Bot = Schema.Struct({
   role: Schema.String.check(Schema.isMaxLength(2000)),
   /** The folder the bot lists in; its chats run in that folder's project. Absent: unfiled. */
   folderId: Schema.optional(BotId),
+  /** Set on a bot that lives directly in a project, outside its folders; it lists only there. */
+  projectId: Schema.optional(ProjectId),
   /** Absent: chats keep the model they were started with. */
   modelSelection: Schema.optional(ModelSelection),
   members: Schema.optional(Schema.Array(BotId)),
@@ -46,11 +48,12 @@ export type BotFolder = typeof BotFolder.Type;
 export const BotFolders = ForwardCompatibleArray(BotFolder);
 export type BotFolders = typeof BotFolders.Type;
 
-/** The project a bot's chats run in: its folder's, or null for an unfiled bot. */
+/** The project a bot's chats run in: its own, its folder's, or null for an unfiled bot. */
 export function resolveBotProjectId(
   folders: ReadonlyArray<BotFolder>,
-  bot: Pick<Bot, "folderId">,
+  bot: Pick<Bot, "folderId" | "projectId">,
 ): ProjectId | null {
+  if (bot.projectId !== undefined) return bot.projectId;
   if (bot.folderId === undefined) return null;
   return folders.find((folder) => folder.id === bot.folderId)?.projectId ?? null;
 }

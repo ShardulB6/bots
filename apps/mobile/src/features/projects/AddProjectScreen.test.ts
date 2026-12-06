@@ -775,7 +775,7 @@ describe("local project navigation", () => {
         }>(node)
       )
         return false;
-      if (node.props.placeholder === "Project name") {
+      if (node.props.placeholder === "Assignment name") {
         node.props.onChangeText!("new-project");
         return true;
       }

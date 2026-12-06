@@ -16,7 +16,7 @@ export interface EnvironmentBot {
   readonly key: string;
   readonly environmentId: EnvironmentId;
   readonly bot: Bot;
-  /** The project its chats run in, from its folder; null for an unfiled bot. */
+  /** The project its chats run in, its own or its folder's; null for an unfiled bot. */
   readonly projectId: ProjectId | null;
 }
 
@@ -92,6 +92,8 @@ export interface BotFolderGroup {
 export interface BotTree {
   /** Each project's folders with their bots, by scoped project key, in settings order. */
   readonly foldersByProject: ReadonlyMap<string, readonly BotFolderGroup[]>;
+  /** Bots directly in each project, outside its folders, by scoped project key. */
+  readonly projectBots: ReadonlyMap<string, readonly EnvironmentBot[]>;
   /** Bots in no folder, or in one that was deleted. */
   readonly unfiled: readonly EnvironmentBot[];
 }
@@ -116,8 +118,19 @@ export function buildBotTree(
     if (list) list.push(group);
     else foldersByProject.set(projectKey, [group]);
   }
+  const projectBots = new Map<string, EnvironmentBot[]>();
   const unfiled: EnvironmentBot[] = [];
   for (const bot of bots) {
+    if (bot.bot.projectId !== undefined) {
+      const projectKey = scopedProjectKey({
+        environmentId: bot.environmentId,
+        projectId: bot.bot.projectId,
+      });
+      const list = projectBots.get(projectKey);
+      if (list) list.push(bot);
+      else projectBots.set(projectKey, [bot]);
+      continue;
+    }
     const group =
       bot.bot.folderId === undefined
         ? undefined
@@ -125,7 +138,7 @@ export function buildBotTree(
     if (group) group.bots.push(bot);
     else unfiled.push(bot);
   }
-  return { foldersByProject, unfiled };
+  return { foldersByProject, projectBots, unfiled };
 }
 
 /** The bots a group chat may include: single bots in the group's project, or unfiled ones. */

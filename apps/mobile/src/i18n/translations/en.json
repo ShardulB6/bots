@@ -7637,6 +7637,8 @@
   "48340d313b1ee61e": "Browse folders",
   "302a342c960809a4": "This connection cannot browse host folders.",
   "12d14d309624aefd": "This folder does not exist yet. Cloning creates it.",
+  "628681d83d6afb64": "New assignment",
+  "68b7941f6cd57875": "Assignment name",
   "14bbcad4e392e8f7": ["Creates ", ["path"], " on ", ["environment"]],
   "7c3adb711cde1998": ["Creates ", ["path"]],
   "3a406f232980d076": ["Goes in ", ["path"], " on ", ["environment"]],

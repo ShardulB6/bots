@@ -3,7 +3,7 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
-import { useBotTreeActions } from "../../hooks/useBotTreeActions";
+import { type BotPlace, useBotTreeActions } from "../../hooks/useBotTreeActions";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -25,11 +25,11 @@ export type BotTreeDialogRequest =
       readonly assignment: string;
     }
   | { readonly kind: "rename-folder"; readonly folder: EnvironmentBotFolder }
-  | { readonly kind: "new-bot"; readonly folder: EnvironmentBotFolder }
+  | { readonly kind: "new-bot"; readonly place: BotPlace }
   | {
       readonly kind: "new-group";
-      readonly folder: EnvironmentBotFolder;
-      /** Single bots in the folder's assignment. */
+      readonly place: BotPlace;
+      /** Single bots in the place's assignment. */
       readonly candidates: readonly EnvironmentBot[];
     };
 
@@ -60,9 +60,9 @@ export function BotTreeDialog(props: {
         case "rename-folder":
           return actions.renameFolder(request.folder, trimmedName);
         case "new-bot":
-          return actions.addBot(request.folder, { name: trimmedName, role: role.trim() });
+          return actions.addBot(request.place, { name: trimmedName, role: role.trim() });
         case "new-group":
-          return actions.addBot(request.folder, { name: trimmedName, role: role.trim(), members });
+          return actions.addBot(request.place, { name: trimmedName, role: role.trim(), members });
       }
     })();
     setSubmitting(false);
@@ -76,9 +76,9 @@ export function BotTreeDialog(props: {
       case "rename-folder":
         return gt`Rename folder`;
       case "new-bot":
-        return gt`New bot in ${{ folder: request.folder.folder.name }}`;
+        return gt`New bot in ${{ folder: request.place.label }}`;
       case "new-group":
-        return gt`New group chat in ${{ folder: request.folder.folder.name }}`;
+        return gt`New group chat in ${{ folder: request.place.label }}`;
     }
   })();
   const description = (() => {

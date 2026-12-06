@@ -110,6 +110,7 @@ export function BotsSettingsPanel() {
     projects.find((project) => project.environmentId === environmentId && project.id === projectId)
       ?.title ?? projectId;
   const rowProps = {
+    projectTitle,
     folders: folders.map((folder) => ({
       id: folder.id,
       projectId: folder.projectId,
@@ -196,6 +197,7 @@ function BotRow(props: {
   readonly bot: Bot;
   /** Set for a group chat: the bots it may include. */
   readonly soloBots?: ReadonlyArray<Bot>;
+  readonly projectTitle: (projectId: string) => string;
   readonly folders: ReadonlyArray<{
     readonly id: string;
     readonly projectId: string;
@@ -218,7 +220,11 @@ function BotRow(props: {
   const shownModel = ownModel ?? props.defaultSelection;
   const fieldId = (field: string) => `bot-${bot.id}-${field}`;
   const folderId = bot.folderId ?? "";
-  const projectId = props.folders.find((folder) => folder.id === folderId)?.projectId ?? null;
+  const projectOf = (candidate: Bot) =>
+    candidate.projectId ??
+    props.folders.find((folder) => folder.id === candidate.folderId)?.projectId ??
+    null;
+  const projectId = projectOf(bot);
   const setFolder = (next: string) => {
     const { folderId: _previous, ...rest } = bot;
     props.onChange(next === "" ? rest : { ...rest, folderId: next });
@@ -269,33 +275,44 @@ function BotRow(props: {
             }}
           />
         </div>
-        <div className="grid gap-1.5">
-          <Label>
-            <T>Folder</T>
-          </Label>
-          <Select
-            value={folderId}
-            onValueChange={(value) => {
-              if (value !== null) setFolder(value);
-            }}
-          >
-            <SelectTrigger aria-label={gt`Folder for ${{ bot: bot.name }}`} size="sm">
-              <SelectValue>
-                {props.folders.find((folder) => folder.id === folderId)?.label ?? gt`No folder`}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectPopup>
-              <SelectItem value="">
-                <T>No folder</T>
-              </SelectItem>
-              {props.folders.map((folder) => (
-                <SelectItem key={folder.id} value={folder.id}>
-                  {folder.label}
+        {bot.projectId !== undefined ? (
+          <div className="grid gap-1.5">
+            <Label>
+              <T>Project</T>
+            </Label>
+            <p className="flex h-8 items-center truncate text-sm text-muted-foreground">
+              {props.projectTitle(bot.projectId)}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-1.5">
+            <Label>
+              <T>Folder</T>
+            </Label>
+            <Select
+              value={folderId}
+              onValueChange={(value) => {
+                if (value !== null) setFolder(value);
+              }}
+            >
+              <SelectTrigger aria-label={gt`Folder for ${{ bot: bot.name }}`} size="sm">
+                <SelectValue>
+                  {props.folders.find((folder) => folder.id === folderId)?.label ?? gt`No folder`}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="">
+                  <T>No folder</T>
                 </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
+                {props.folders.map((folder) => (
+                  <SelectItem key={folder.id} value={folder.id}>
+                    {folder.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </div>
+        )}
         <div className="grid gap-1.5 sm:col-span-2">
           <Label htmlFor={fieldId("role")}>{isGroup ? <T>Purpose</T> : <T>Role</T>}</Label>
           <DraftInput
@@ -320,9 +337,7 @@ function BotRow(props: {
               {soloBots
                 .filter(
                   (candidate) =>
-                    members.includes(candidate.id) ||
-                    (props.folders.find((folder) => folder.id === candidate.folderId)?.projectId ??
-                      null) === projectId,
+                    members.includes(candidate.id) || projectOf(candidate) === projectId,
                 )
                 .map((candidate) => {
                   const index = members.indexOf(candidate.id);

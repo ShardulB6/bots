@@ -7729,6 +7729,8 @@
   "48340d313b1ee61e": "Bläddra bland mappar",
   "302a342c960809a4": "Den här anslutningen kan inte bläddra i värdens mappar.",
   "12d14d309624aefd": "Mappen finns inte än. Kloningen skapar den.",
+  "628681d83d6afb64": "Nytt uppdrag",
+  "68b7941f6cd57875": "Uppdragsnamn",
   "14bbcad4e392e8f7": ["Skapar ", ["path"], " på ", ["environment"]],
   "7c3adb711cde1998": ["Skapar ", ["path"]],
   "3a406f232980d076": ["Hamnar i ", ["path"], " på ", ["environment"]],

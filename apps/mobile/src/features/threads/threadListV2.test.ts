@@ -294,13 +294,18 @@ const otherEnvironmentId = EnvironmentId.make("environment-2");
 
 function makeBot(
   id: string,
-  options: { readonly folderId?: string; readonly members?: string[] } = {},
+  options: {
+    readonly folderId?: string;
+    readonly projectId?: ProjectId;
+    readonly members?: string[];
+  } = {},
 ): Bot {
   return {
     id,
     name: id[0]!.toUpperCase() + id.slice(1),
     role: "",
     ...(options.folderId ? { folderId: options.folderId } : {}),
+    ...(options.projectId ? { projectId: options.projectId } : {}),
     ...(options.members ? { members: options.members } : {}),
   };
 }
@@ -316,6 +321,7 @@ describe("thread list bots", () => {
       makeBot("designer", { folderId: "design" }),
       makeBot("stray", { folderId: "deleted" }),
       makeBot("lost", { folderId: "archived" }),
+      makeBot("scout", { projectId: alpha }),
     ],
     botFolders: [
       { id: "review", projectId: alpha, name: "Review" },
@@ -330,7 +336,9 @@ describe("thread list bots", () => {
   });
   const bots = [...local.bots, ...remote.bots];
   const folders = [...local.folders, ...remote.folders];
-  const [reviewer, writer, team, designer, stray] = local.bots as [
+  const [reviewer, writer, team, designer, stray, , scout] = local.bots as [
+    EnvironmentBot,
+    EnvironmentBot,
     EnvironmentBot,
     EnvironmentBot,
     EnvironmentBot,
@@ -378,7 +386,7 @@ describe("thread list bots", () => {
     ]);
   });
 
-  it("lists unfiled bots first, then each assignment's folders, above the thread groups", () => {
+  it("lists unfiled bots first, then each assignment's own bots and folders, above the thread groups", () => {
     const chat = makeThread({
       id: ThreadId.make("chat"),
       title: "Chat",
@@ -410,6 +418,7 @@ describe("thread list bots", () => {
       "v2-bot:" + stray.key,
       "v2-bot:" + remote.bots[0]!.key,
       `v2-bot-assignment:${environmentId}:${alpha}`,
+      "v2-bot:" + scout.key,
       `v2-bot-folder:${environmentId}:review`,
       "v2-bot:" + reviewer.key,
       "v2-bot:" + team.key,
@@ -423,15 +432,15 @@ describe("thread list bots", () => {
       "loose",
     ]);
     expect(items[3]).toMatchObject({ label: "Alpha", count: null, prominent: true });
-    expect(items[4]).toMatchObject({ label: "Review", count: null, prominent: false });
-    expect(items[5]).toMatchObject({ type: "v2-bot", chat, members: null, unread: false });
-    expect(items[6]).toMatchObject({ type: "v2-bot", chat: null, timeLabel: "" });
-    expect(items[6]?.type === "v2-bot" && items[6].members?.map((bot) => bot.id)).toEqual([
+    expect(items[5]).toMatchObject({ label: "Review", count: null, prominent: false });
+    expect(items[6]).toMatchObject({ type: "v2-bot", chat, members: null, unread: false });
+    expect(items[7]).toMatchObject({ type: "v2-bot", chat: null, timeLabel: "" });
+    expect(items[7]?.type === "v2-bot" && items[7].members?.map((bot) => bot.id)).toEqual([
       "reviewer",
       "writer",
     ]);
-    expect(items[11]).toMatchObject({ label: "Pinned", count: 1, prominent: false });
-    expect(items[13]).toMatchObject({ label: "Threads", count: 1 });
+    expect(items[12]).toMatchObject({ label: "Pinned", count: 1, prominent: false });
+    expect(items[14]).toMatchObject({ label: "Threads", count: 1 });
   });
 
   it("drops the heading of a lone thread group when no bots are listed", () => {

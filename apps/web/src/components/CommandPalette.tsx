@@ -67,7 +67,6 @@ import {
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
-  ChevronRightIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -603,7 +602,7 @@ function OpenCommandPaletteDialog(props: {
   );
   const [isPickingProjectFolder, setIsPickingProjectFolder] = useState(false);
   const [addProjectCloneFlow, setAddProjectCloneFlow] = useState<AddProjectCloneFlow | null>(null);
-  const [newProjectFlow, setNewProjectFlow] = useState<{
+  const [newProjectFlowState, setNewProjectFlow] = useState<{
     readonly environmentId: EnvironmentId;
     readonly sourcesEnvironmentId: EnvironmentId | null;
   } | null>(null);
@@ -773,6 +772,21 @@ function OpenCommandPaletteDialog(props: {
         ? desktopLocalBackendId(environment.entry.target)?.startsWith("wsl:") === true
         : false;
     }) ?? null;
+  const firstNewProjectEnvironmentId =
+    addProjectEnvironmentOptions.find(
+      (option) =>
+        option.isConnected &&
+        environments.find((environment) => environment.environmentId === option.environmentId)
+          ?.serverConfig?.newProjectsRoot !== undefined,
+    )?.environmentId ?? null;
+  // "Add assignment" opens straight to naming the new assignment once an environment that can
+  // create one connects; there is no source to pick.
+  const newProjectFlow =
+    newProjectFlowState ??
+    (currentView?.groups[0]?.value === ADD_PROJECT_ENTRY_GROUP &&
+    firstNewProjectEnvironmentId !== null
+      ? { environmentId: firstNewProjectEnvironmentId, sourcesEnvironmentId: null }
+      : null);
   const browseEnvironmentId =
     workspaceFolder?.thread.environmentId ??
     addProjectEnvironmentId ??
@@ -1399,6 +1413,10 @@ function OpenCommandPaletteDialog(props: {
   );
 
   const openAddProjectFlow = () => {
+    if (firstNewProjectEnvironmentId !== null) {
+      startNewProject(firstNewProjectEnvironmentId, null);
+      return;
+    }
     switch (addProjectEntry.kind) {
       case "connect-environment":
         openConnectionSettings();
@@ -1453,11 +1471,6 @@ function OpenCommandPaletteDialog(props: {
           ),
         );
     }
-  };
-
-  const openNewProjectFlow = () => {
-    const firstOption = newProjectEnvironmentOptions[0];
-    if (firstOption) startNewProject(firstOption.environmentId, null);
   };
 
   const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];
@@ -1737,20 +1750,6 @@ function OpenCommandPaletteDialog(props: {
       openChildSearch("content", { query, linkedThreadSearch });
     },
   });
-
-  if (newProjectEnvironmentOptions.length > 0) {
-    actionItems.push({
-      kind: "action",
-      value: "action:new-project",
-      searchTerms: ["new project", "create project", "empty", "repository", "repo", "git init"],
-      title: gt`New project`,
-      icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
-      keepOpen: true,
-      run: async () => {
-        openNewProjectFlow();
-      },
-    });
-  }
 
   const addProjectAction: CommandPaletteActionItem = {
     kind: "action",
@@ -2693,20 +2692,8 @@ function OpenCommandPaletteDialog(props: {
   const newProjectPathPreview =
     newProjectsRoot === null ? null : getNewProjectPathPreview(newProjectsRoot, newProjectName);
   const newProjectPublishToggleValue = "new-project:publish";
-  const showExistingProjectSources = (environmentId: EnvironmentId) => {
-    const sourcesEnvironmentId = newProjectFlow?.sourcesEnvironmentId ?? null;
-    if (sourcesEnvironmentId === environmentId) {
-      popView();
-      return;
-    }
-    if (sourcesEnvironmentId !== null) {
-      dispatchSearch({ type: "back" });
-    }
-    popView();
-    startAddProjectSourceSelection(environmentId);
-  };
   const switchNewProjectEnvironment = (environmentId: EnvironmentId) => {
-    setNewProjectFlow((flow) => (flow === null ? flow : { ...flow, environmentId }));
+    setNewProjectFlow(newProjectFlow === null ? null : { ...newProjectFlow, environmentId });
     setAddProjectEnvironmentId(environmentId);
   };
   const selectedNewProjectEnvironment =
@@ -2745,30 +2732,6 @@ function OpenCommandPaletteDialog(props: {
                 }
               : {}),
           })),
-        };
-  const newProjectExistingGroup: CommandPaletteView["groups"][number] | null =
-    newProjectFlow === null
-      ? null
-      : {
-          value: "new-project-existing",
-          label: "",
-          items: [
-            {
-              kind: "action",
-              value: "new-project:existing",
-              searchTerms: [],
-              title: gt`Add existing project`,
-              description: gt`Open a folder or clone a repository`,
-              icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
-              titleTrailingContent: (
-                <ChevronRightIcon className="-me-0.5 ms-auto size-4 shrink-0 text-muted-foreground/70" />
-              ),
-              keepOpen: true,
-              run: async () => {
-                showExistingProjectSources(newProjectFlow.environmentId);
-              },
-            },
-          ],
         };
   const newProjectOptionGroups: CommandPaletteView["groups"] =
     newProjectPublishTarget === null || newProjectPathPreview === null
@@ -2823,7 +2786,6 @@ function OpenCommandPaletteDialog(props: {
     displayedGroups = [
       ...(newProjectMachineGroup ? [newProjectMachineGroup] : []),
       ...newProjectOptionGroups,
-      ...(newProjectExistingGroup ? [newProjectExistingGroup] : []),
     ];
   } else if (addProjectCloneFlow?.step === "repository") {
     displayedGroups = [];
@@ -2840,7 +2802,7 @@ function OpenCommandPaletteDialog(props: {
     workspaceFolder !== null
       ? gt`Choose a workspace folder`
       : newProjectFlow !== null
-        ? gt`Project name`
+        ? gt`Assignment name`
         : (remoteProjectInputPlaceholder(addProjectCloneFlow, messages) ??
           getCommandPaletteInputPlaceholder(paletteMode, messages));
   const isSubmenu = paletteMode === "submenu" || paletteMode === "submenu-browse";
