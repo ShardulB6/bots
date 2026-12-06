@@ -6,6 +6,7 @@ import {
   type EnvironmentId,
   isGroupBot,
   type ModelSelection,
+  ProjectId,
   resolveBotProjectId,
 } from "@t3tools/contracts";
 import { pickModelSelection } from "@t3tools/shared/model";
@@ -78,11 +79,16 @@ export function BotsSettingsPanel() {
   const save = (next: ReadonlyArray<Bot>) => updateSettings({ bots: next });
   const replace = (next: Bot) => save(bots.map((bot) => (bot.id === next.id ? next : bot)));
   const folders = settings.botFolders;
-  const lastFolderId = bots.at(-1)?.folderId;
-  const inLastFolder = lastFolderId === undefined ? {} : { folderId: lastFolderId };
-  const lastProjectId = resolveBotProjectId(folders, inLastFolder);
+  const lastBot = bots.at(-1);
+  const inLastPlace =
+    lastBot?.projectId !== undefined
+      ? { projectId: lastBot.projectId }
+      : lastBot?.folderId !== undefined
+        ? { folderId: lastBot.folderId }
+        : {};
+  const lastProjectId = resolveBotProjectId(folders, inLastPlace);
   const addBot = () =>
-    save([...bots, { id: randomUUID(), name: gt`New bot`, role: "", ...inLastFolder }]);
+    save([...bots, { id: randomUUID(), name: gt`New bot`, role: "", ...inLastPlace }]);
   const addGroup = () =>
     save([
       ...bots,
@@ -90,7 +96,7 @@ export function BotsSettingsPanel() {
         id: randomUUID(),
         name: gt`New group`,
         role: "",
-        ...inLastFolder,
+        ...inLastPlace,
         members: soloBots
           .filter((bot) => resolveBotProjectId(folders, bot) === lastProjectId)
           .slice(0, 2)
@@ -109,7 +115,14 @@ export function BotsSettingsPanel() {
   const projectTitle = (projectId: string) =>
     projects.find((project) => project.environmentId === environmentId && project.id === projectId)
       ?.title ?? projectId;
+  const projectIds = new Set([
+    ...projects
+      .filter((project) => project.environmentId === environmentId)
+      .map((project) => project.id),
+    ...bots.flatMap((bot) => (bot.projectId === undefined ? [] : [bot.projectId])),
+  ]);
   const rowProps = {
+    projects: [...projectIds].map((id) => ({ id, label: projectTitle(id) })),
     folders: folders.map((folder) => ({
       id: folder.id,
       projectId: folder.projectId,
@@ -149,7 +162,7 @@ export function BotsSettingsPanel() {
             serverScoped
             settingKeys={["bots"]}
             title={gt`No bots yet`}
-            description={gt`A bot has a name, a role and a model. Each one keeps an ongoing chat with you in the sidebar, inside its folder.`}
+            description={gt`A bot has a name, a role and a model. Each one keeps an ongoing chat with you in the sidebar, inside its project or folder.`}
           />
         ) : (
           soloBots.map((bot) => (
@@ -196,6 +209,7 @@ function BotRow(props: {
   readonly bot: Bot;
   /** Set for a group chat: the bots it may include. */
   readonly soloBots?: ReadonlyArray<Bot>;
+  readonly projects: ReadonlyArray<{ readonly id: string; readonly label: string }>;
   readonly folders: ReadonlyArray<{
     readonly id: string;
     readonly projectId: string;
@@ -217,11 +231,30 @@ function BotRow(props: {
   const ownModel = bot.modelSelection ?? null;
   const shownModel = ownModel ?? props.defaultSelection;
   const fieldId = (field: string) => `bot-${bot.id}-${field}`;
-  const folderId = bot.folderId ?? "";
-  const projectId = props.folders.find((folder) => folder.id === folderId)?.projectId ?? null;
-  const setFolder = (next: string) => {
-    const { folderId: _previous, ...rest } = bot;
-    props.onChange(next === "" ? rest : { ...rest, folderId: next });
+  const place =
+    bot.projectId !== undefined
+      ? `project:${bot.projectId}`
+      : bot.folderId !== undefined
+        ? `folder:${bot.folderId}`
+        : "";
+  const placeLabel =
+    bot.projectId !== undefined
+      ? props.projects.find((project) => project.id === bot.projectId)?.label
+      : props.folders.find((folder) => folder.id === bot.folderId)?.label;
+  const projectOf = (candidate: Bot) =>
+    candidate.projectId ??
+    props.folders.find((folder) => folder.id === candidate.folderId)?.projectId ??
+    null;
+  const projectId = projectOf(bot);
+  const setPlace = (next: string) => {
+    const { folderId: _folder, projectId: _project, ...rest } = bot;
+    props.onChange(
+      next.startsWith("project:")
+        ? { ...rest, projectId: ProjectId.make(next.slice("project:".length)) }
+        : next.startsWith("folder:")
+          ? { ...rest, folderId: next.slice("folder:".length) }
+          : rest,
+    );
   };
   const setModel = (modelSelection: ModelSelection | null) => {
     const { modelSelection: _previous, ...rest } = bot;
@@ -271,25 +304,28 @@ function BotRow(props: {
         </div>
         <div className="grid gap-1.5">
           <Label>
-            <T>Folder</T>
+            <T>Location</T>
           </Label>
           <Select
-            value={folderId}
+            value={place}
             onValueChange={(value) => {
-              if (value !== null) setFolder(value);
+              if (value !== null) setPlace(value);
             }}
           >
-            <SelectTrigger aria-label={gt`Folder for ${{ bot: bot.name }}`} size="sm">
-              <SelectValue>
-                {props.folders.find((folder) => folder.id === folderId)?.label ?? gt`No folder`}
-              </SelectValue>
+            <SelectTrigger aria-label={gt`Location of ${{ bot: bot.name }}`} size="sm">
+              <SelectValue>{placeLabel ?? gt`No folder`}</SelectValue>
             </SelectTrigger>
             <SelectPopup>
               <SelectItem value="">
                 <T>No folder</T>
               </SelectItem>
+              {props.projects.map((project) => (
+                <SelectItem key={project.id} value={`project:${project.id}`}>
+                  {project.label}
+                </SelectItem>
+              ))}
               {props.folders.map((folder) => (
-                <SelectItem key={folder.id} value={folder.id}>
+                <SelectItem key={folder.id} value={`folder:${folder.id}`}>
                   {folder.label}
                 </SelectItem>
               ))}
@@ -320,9 +356,7 @@ function BotRow(props: {
               {soloBots
                 .filter(
                   (candidate) =>
-                    members.includes(candidate.id) ||
-                    (props.folders.find((folder) => folder.id === candidate.folderId)?.projectId ??
-                      null) === projectId,
+                    members.includes(candidate.id) || projectOf(candidate) === projectId,
                 )
                 .map((candidate) => {
                   const index = members.indexOf(candidate.id);

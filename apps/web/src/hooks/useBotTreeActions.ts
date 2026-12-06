@@ -6,6 +6,15 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { serverEnvironment } from "../state/server";
 import { useAtomCommand } from "../state/use-atom-command";
 
+/** Where a new bot goes: one of a project's folders, or the project itself. */
+export interface BotPlace {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly folderId?: string;
+  /** The folder's or assignment's name, for headings. */
+  readonly label: string;
+}
+
 /** Folder and bot edits made from the sidebar; each replaces the environment's whole list. */
 export function useBotTreeActions() {
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
@@ -65,18 +74,20 @@ export function useBotTreeActions() {
       }
       return result;
     },
-    addBot: (entry: EnvironmentBotFolder, bot: Pick<Bot, "name" | "role" | "members">) => {
+    addBot: (place: BotPlace, bot: Pick<Bot, "name" | "role" | "members">) => {
       const { members, ...rest } = bot;
       return updateSettings({
-        environmentId: entry.environmentId,
+        environmentId: place.environmentId,
         input: {
           patch: {
             bots: [
-              ...current(entry.environmentId).bots,
+              ...current(place.environmentId).bots,
               {
                 id: randomUUID(),
                 ...rest,
-                folderId: entry.folder.id,
+                ...(place.folderId === undefined
+                  ? { projectId: place.projectId }
+                  : { folderId: place.folderId }),
                 ...(members && members.length > 0 ? { members } : {}),
               },
             ],

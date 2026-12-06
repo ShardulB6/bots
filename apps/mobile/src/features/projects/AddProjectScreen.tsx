@@ -603,6 +603,21 @@ function SourceControlRow(props: {
   );
 }
 
+/** Adding an assignment means naming a new one; the source list is only for servers that cannot. */
+export function AddProjectScreen(props: { readonly environmentId?: string | string[] }) {
+  const requestedEnvironmentId = stringParam(props.environmentId);
+  const canCreateNamed = useEnvironmentOptions().some(
+    (option) =>
+      option.newProjectsRoot !== null &&
+      (requestedEnvironmentId === null || option.environmentId === requestedEnvironmentId),
+  );
+  return canCreateNamed ? (
+    <AddProjectNewScreen {...props} />
+  ) : (
+    <AddProjectSourceScreen {...props} />
+  );
+}
+
 export function AddProjectSourceScreen(props: { readonly environmentId?: string | string[] }) {
   const navigation = useNavigation();
   const { environmentOptions, selectedEnvironment, setSelectedEnvironmentId } =
@@ -1364,7 +1379,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
   };
 
   return (
-    <AddProjectShell title={gt`New project`}>
+    <AddProjectShell title={gt`New assignment`}>
       {error ? <ErrorBanner message={error} /> : null}
       {environment ? (
         <>
@@ -1374,7 +1389,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
             onChangeText={setName}
             autoCorrect={false}
             autoFocus
-            placeholder={gt`Project name`}
+            placeholder={gt`Assignment name`}
             returnKeyType="done"
             onSubmitEditing={() => void submit()}
           />
@@ -1450,31 +1465,11 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
             </ListSection>
           ) : null}
           <PrimaryActionButton
-            label={gt`Create project`}
+            label={gt`Create assignment`}
             disabled={isSubmitting || trimmedName.length === 0}
             onPress={() => void submit()}
             loading={isSubmitting}
           />
-          <ListSection>
-            <ListRow
-              title={gt`Add existing project`}
-              subtitle={gt`Open a folder or clone a repository`}
-              icon={
-                <SymbolView
-                  name="folder.badge.plus"
-                  size={Platform.OS === "android" ? 24 : 17}
-                  tintColorClassName="accent-icon"
-                  type="monochrome"
-                />
-              }
-              isFirst
-              onPress={() =>
-                navigation.canGoBack()
-                  ? navigation.goBack()
-                  : navigation.dispatch(StackActions.replace("AddProject"))
-              }
-            />
-          </ListSection>
         </>
       ) : environmentOptions.length > 0 ? (
         machineRows

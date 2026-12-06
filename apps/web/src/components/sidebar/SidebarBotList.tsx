@@ -11,14 +11,7 @@ import {
 import { type Bot, type EnvironmentId, isGroupBot, type ProjectId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { T, useGT, Var } from "gt-react";
-import {
-  ChevronRightIcon,
-  EllipsisIcon,
-  FolderIcon,
-  FolderPlusIcon,
-  PlusIcon,
-  SquarePenIcon,
-} from "lucide-react";
+import { ChevronRightIcon, EllipsisIcon, FolderIcon, PlusIcon, SquarePenIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -32,6 +25,7 @@ import { hasUnseenCompletion, resolveThreadLastVisitedAt } from "../Sidebar.logi
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import type { BotPlace } from "../../hooks/useBotTreeActions";
 import type { BotTreeDialogRequest } from "./BotTreeDialog";
 
 function GroupAvatar(props: { members: readonly Bot[]; group: Bot }) {
@@ -200,26 +194,42 @@ function TreeHeading(props: {
   );
 }
 
-function AssignmentActions(props: { assignment: SidebarAssignment; onNewFolder: () => void }) {
+function AssignmentActions(props: {
+  assignment: SidebarAssignment;
+  onNewBot: () => void;
+  onNewGroup: () => void;
+  onNewFolder: () => void;
+}) {
   const gt = useGT();
   const canEdit = useAtomValue(
     serverEnvironment.updateSettings.permissionAtom(props.assignment.environmentId),
   );
   if (!canEdit) return null;
   return (
-    <SharedTooltipTrigger
-      render={
-        <Button
-          size="icon-xs"
-          variant="ghost-muted"
-          aria-label={gt`New folder in ${{ assignment: props.assignment.title }}`}
-          onClick={props.onNewFolder}
-        />
-      }
-      label={gt`New folder`}
-    >
-      <FolderPlusIcon aria-hidden />
-    </SharedTooltipTrigger>
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            size="icon-xs"
+            variant="ghost-muted"
+            aria-label={gt`Add to ${{ folder: props.assignment.title }}`}
+          />
+        }
+      >
+        <PlusIcon aria-hidden />
+      </MenuTrigger>
+      <MenuPopup align="end">
+        <MenuItem onClick={props.onNewBot}>
+          <T>New bot</T>
+        </MenuItem>
+        <MenuItem onClick={props.onNewGroup}>
+          <T>New group chat</T>
+        </MenuItem>
+        <MenuItem onClick={props.onNewFolder}>
+          <T>New folder</T>
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
   );
 }
 
@@ -286,7 +296,7 @@ function FolderActions(props: {
 
 /**
  * The user's bots and group chats: unfiled ones first, then each assignment (project) in scope
- * with the folders the user made in it.
+ * with the bots made directly in it and the folders the user made in it.
  */
 export function SidebarAssignmentTree(props: {
   assignments: readonly SidebarAssignment[];
@@ -349,6 +359,16 @@ export function SidebarAssignmentTree(props: {
               actions={
                 <AssignmentActions
                   assignment={assignment}
+                  onNewBot={() =>
+                    props.onRequest({ kind: "new-bot", place: assignmentPlace(assignment) })
+                  }
+                  onNewGroup={() =>
+                    props.onRequest({
+                      kind: "new-group",
+                      place: assignmentPlace(assignment),
+                      candidates: groupMemberCandidates(props.bots, assignment),
+                    })
+                  }
                   onNewFolder={() =>
                     props.onRequest({
                       kind: "new-folder",
@@ -360,6 +380,9 @@ export function SidebarAssignmentTree(props: {
                 />
               }
             />
+            {assignmentCollapsed
+              ? null
+              : renderRows(tree.projectBots.get(assignment.key) ?? [], true)}
             {assignmentCollapsed
               ? null
               : folders.map(({ folder, bots }) => {
@@ -374,11 +397,13 @@ export function SidebarAssignmentTree(props: {
                         actions={
                           <FolderActions
                             folder={folder}
-                            onNewBot={() => props.onRequest({ kind: "new-bot", folder })}
+                            onNewBot={() =>
+                              props.onRequest({ kind: "new-bot", place: folderPlace(folder) })
+                            }
                             onNewGroup={() =>
                               props.onRequest({
                                 kind: "new-group",
-                                folder,
+                                place: folderPlace(folder),
                                 candidates: groupMemberCandidates(props.bots, {
                                   environmentId: folder.environmentId,
                                   projectId: folder.folder.projectId,
@@ -400,6 +425,19 @@ export function SidebarAssignmentTree(props: {
     </div>
   );
 }
+
+const assignmentPlace = (assignment: SidebarAssignment): BotPlace => ({
+  environmentId: assignment.environmentId,
+  projectId: assignment.projectId,
+  label: assignment.title,
+});
+
+const folderPlace = (folder: EnvironmentBotFolder): BotPlace => ({
+  environmentId: folder.environmentId,
+  projectId: folder.folder.projectId,
+  folderId: folder.folder.id,
+  label: folder.folder.name,
+});
 
 function toggleCollapsed(
   current: Readonly<Record<string, boolean>>,
