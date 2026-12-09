@@ -1,121 +1,102 @@
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
-</p>
+# Bots
 
-<h1 align="center">T3 Code</h1>
+> [!NOTE]
+> **Unofficial fork.** This repository is an unofficial fork based on the MIT-licensed [T3 Code](https://github.com/pingdotgg/t3code) source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
 
-<p align="center">The open-source control plane for coding agents.</p>
+A bot-centric control plane for local coding agents. Organize your work around persistent bots and group chats instead of an ephemeral thread inbox, while driving the coding agents already installed and signed in on your machine.
 
-<p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
-</p>
+Works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent across web, desktop, and mobile clients.
 
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+## What's different in this fork
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+- **Bot-centered sidebar.** Replaces inbox settle and snooze controls and shelves with a list of bots on web and mobile. Each bot has a name, a role prompt, and an optional pinned model, and keeps one ongoing chat—starting a new chat with a bot archives its previous one.
+- **Assignments, per-project bots, and folders.** Projects appear as **assignments**. Bots and group chats can live unfiled, directly inside an assignment, or inside folders under an assignment, and their chats run in that assignment's workspace. Add bots, group chats, or folders from an assignment or folder heading, or move them in **Settings → Bots**.
+- **Group chats.** Combine bots from an assignment into a group chat with a shared purpose. The first member leads the chat, delegates parts to other members, and reports back.
+- **Persistent bot notes.** Each bot can read and update Markdown notes that persist across chats (stored under `<stateDir>/bot-memory/`) using the `t3_bot_notes` MCP tool. You can also read and edit a bot's notes in **Settings → Bots**.
+- **Bot-to-bot messaging.** Bots know about other bots in the environment and can message another bot or group chat by name with `t3_bot_message` (starting its chat if it does not have one yet) and reply back with `t3_thread_send`.
 
-It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+## Core features
 
-## What you get
+- **Your own subscriptions.** Drives the agent CLIs you are already signed in to without reselling tokens.
+- **Multi-provider.** Switch providers or models per bot or mid-thread, and mix agents in group chats.
+- **Web, desktop, and mobile clients.** One server syncs threads and bots across clients, with remote access over your local network or Tailscale.
+- **Built-in Git workflow.** Run threads in isolated worktrees, inspect diffs, and commit, push, or open pull requests from the UI.
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
+## Run from source
 
-## Install
+This fork is run and built from source.
 
-### Desktop app
+### 1. Install Vite+
 
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
-
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
-
-### Command line
-
-This installs the `t3` command. Run `t3` to start the server and open the web app.
+Install [Vite+](https://viteplus.dev/guide/) (`vp`), which provides the pinned Node version from `package.json`:
 
 ```bash
-curl -fsSL https://t3.codes/install.sh | sh
+curl -fsSL https://vite.plus | bash
 ```
 
-On Windows, in PowerShell:
+On Windows (PowerShell):
 
 ```powershell
-irm https://t3.codes/install.ps1 | iex
+irm https://vite.plus/ps1 | iex
 ```
 
-To try it once without an install, run `npx t3@latest`.
+### 2. Clone and start the dev server
 
-### Phone
+```bash
+git clone https://github.com/ShardulB6/bots.git
+cd bots
+vp i
+vp run dev
+```
 
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+Open the pairing URL printed by the dev runner to authenticate your browser.
 
-### Sign in to an agent
+On Windows, clone with `git clone -c core.longpaths=true https://github.com/ShardulB6/bots.git` so reference repositories check out cleanly.
 
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
+### 3. Sign in to an agent
 
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
+Install and sign in to at least one supported agent CLI—for example, [Claude Code](https://claude.com/product/claude-code) (`claude auth login`) or [Codex CLI](https://developers.openai.com/codex/cli) (`codex login`). See [Provider setup](./docs/user/install.md#providers) for other providers.
 
-## "Wait, what are you selling me?"
+For local testing without calling a paid model, `vp run dev` also registers the built-in `Replay (dev)` provider.
 
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
+### Other commands
 
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork the source code and build the tool that you want, under your own name and branding.
+| Task                         | Command                                                             |
+| ---------------------------- | ------------------------------------------------------------------- |
+| Web + server (dev)           | `vp run dev`                                                        |
+| Electron desktop app (dev)   | `vp run dev:desktop`                                                |
+| Share over Tailscale         | `vp run dev --share`                                                |
+| Unsigned local desktop build | `vp run dist:desktop:dmg`, `dist:desktop:linux`, `dist:desktop:win` |
+| Mobile dev client            | See [apps/mobile/README.md](./apps/mobile/README.md)                |
+| Checks for changed files     | `vp run check:changed`                                              |
+
+See the [development runbook](./docs/operations/00_development.md) for prerequisites, worktree state, and desktop build details.
+
+## Repository layout
+
+- `apps/server` — Node WebSocket server, event-sourced orchestration, provider adapters, bot memory, and MCP tools
+- `apps/web` — React/Vite web client (also hosted by the desktop app)
+- `apps/desktop` — Electron shell wrapping the web app and local server
+- `apps/mobile` — React Native client for iOS and Android
+- `packages/contracts` — Shared Effect/Schema wire contracts (including bot and folder schemas)
+- `packages/client-runtime` — Client connection and domain state shared by web and mobile
+- `packages/shared` — Shared runtime utilities
 
 ## Documentation
 
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
+The `docs/` directory carries documentation from upstream covering shared architecture and features:
+
+- [Development runbook](./docs/operations/00_development.md)
+- [Architecture overview](./docs/internals/01_architecture.md)
+- [Provider setup](./docs/user/install.md#providers) and [ACP agents](./docs/user/providers-acp.md)
+- [Remote access](./docs/user/remote-access.md)
 - [Permission modes](./docs/user/permission-modes.md)
 - [Source control](./docs/user/source-control.md)
 - [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
+- [All docs](./docs/README.md)
 
-[All docs](./docs/README.md) has the full list.
-
-## Contributing
-
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
-
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
-
-## License
+## License and attribution
 
 The source code in this repository is licensed under the [MIT License](./LICENSE).
 
-## Trademarks and forks
-
-The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress, including the **T3 Code** name, wordmark, logos, and application icons.
-
-If you fork, redistribute, or build on T3 Code's source code:
-
-- **Use your own branding.** Replace the T3 Code name, wordmark, logos, and application icons in any public fork, redistributed build, website, package, or app store listing.
-- **Be explicitly clear that your project is unofficial.** Do not use the T3 Code name, wordmark, logo, or branding in your own projects without making it unmistakably clear that your project is unofficial and not affiliated with or endorsed by T3 Tools, Inc.
-
-Using our name, wordmark, logo, or branding in a way that suggests official status or affiliation is trademark infringement and unlawful. **Any project indicating or implying that it is an official version of T3 Code when it is not will be pursued to the full extent of the law.**
-
-See [TRADEMARK.md](./TRADEMARK.md) for the full trademark and branding policy.
+This project is an unofficial fork derived from [T3 Code](https://github.com/pingdotgg/t3code) by T3 Tools, Inc. The MIT license covers source code only and does not grant rights to T3 Tools, Inc.'s trademarks, logos, or branding; see [TRADEMARK.md](./TRADEMARK.md).
