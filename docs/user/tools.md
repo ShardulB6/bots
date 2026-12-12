@@ -1,11 +1,18 @@
 # MCP servers and skills
 
 T3 Code can add MCP servers to the agent sessions on an environment and hide skills from its
-agents. There's no settings page for this yet. Ask an agent to add a server: it asks you for any key
-in a private card, and T3 Code keeps the key in its secret store, never in settings.json. You can also edit
-the environment's `<t3-home>/userdata/settings.json` (`~/.t3/userdata/settings.json` by default)
-yourself. T3 Code reads the file as soon as it's saved. Agent sessions get the change when they
-next start.
+agents. Open **Market** from the icons at the bottom of the sidebar (or "Open market" in the command
+palette) to connect [Executor](https://executor.sh), add your own server by URL or command, and
+switch servers off. Executor is one server for many integrations, such as Gmail, GitHub or any
+OpenAPI API. Install the Executor app on the computer the environment runs on, choose **Run
+locally**, and add integrations there. After you connect it in Market, the first agent that uses it
+asks you to sign in to approve it. Agents reach it only while the app is running. To use the
+terminal instead, run `npm install -g executor` and `executor install` there, add integrations with
+`executor web`, and connect it from Market's **Use the terminal instead** section. Keys you type in
+Market are kept in T3 Code's secret store, never in settings.json. You can also
+ask an agent to add a server: it asks you for any key in a private card. Or edit the environment's
+`<t3-home>/userdata/settings.json` (`~/.t3/userdata/settings.json` by default) yourself. T3 Code
+reads the file as soon as it's saved. Agent sessions get the change when they next start.
 
 If the file isn't valid JSON or holds a value T3 Code can't read, T3 Code runs on default settings
 until the file is fixed. The server log says what it couldn't read.
