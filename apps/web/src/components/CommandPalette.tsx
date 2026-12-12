@@ -66,6 +66,7 @@ import {
   ArrowLeftIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
+  StoreIcon,
   CheckIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
@@ -1889,6 +1890,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:market",
+    searchTerms: ["market", "mcp", "servers", "tools", "integrations", "connect", "data sources"],
+    title: gt`Open market`,
+    icon: <StoreIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/market" });
+    },
+  });
 
   actionItems.push({
     kind: "action",
